@@ -36,8 +36,8 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
 
 
-@app.post("/v1/pseudonymize", response_model=PseudonymizeResponse)
-async def pseudonymize(payload: PseudonymizeRequest):
+@app.post("/v1/anonymize", response_model=PseudonymizeResponse)
+async def anonymize(payload: PseudonymizeRequest):
     request_id = str(uuid.uuid4())
 
     if not payload.text.strip():
@@ -62,7 +62,7 @@ async def pseudonymize(payload: PseudonymizeRequest):
         pseudonymized_text=pseudonymized_text,
         entities_found=entities,
         needs_human_review=needs_review,
-        token_map=token_map if payload.mode == "pseudonymize" else None,
+        token_map=token_map if payload.mode == "anonymize" else None,
         model_version=settings.model_version,
         request_id=request_id,
     )

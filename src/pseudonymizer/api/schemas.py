@@ -4,7 +4,7 @@ from typing import Optional, Dict, Any
 
 class PseudonymizeRequest(BaseModel):
     text: str = Field(..., max_length=10_000)
-    mode: str = Field("mask", pattern="^(mask|tag|pseudonymize)$")
+    mode: str = Field("mask", pattern="^(mask|tag|anonymize)$")
 
 
 class EntityOut(BaseModel):
