@@ -9,7 +9,7 @@ from transformers import (
     DataCollatorForTokenClassification,
 )
 
-MODEL_NAME = "cointegrated/rubert-tiny2"
+MODEL_NAME = "ai-forever/ruBert-base"
 TRAIN_DS = "redmadrobot-rnd/pii_train"
 TEST_DS = "redmadrobot-rnd/pii_benchmark"
 

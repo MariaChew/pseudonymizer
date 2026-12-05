@@ -8,7 +8,7 @@ class NERModel:
             "token-classification",
             model=settings.model_name_or_path,
             aggregation_strategy="simple",
-            device=-1,
+            device=-1,  # -1 для CPU, 0 для первой GPU
         )
 
     def predict(self, text: str) -> list[dict]:
