@@ -1,0 +1,25 @@
+from transformers import pipeline
+from ..configs.config import settings
+
+
+class NERModel:
+    def __init__(self):
+        self.pipe = pipeline(
+            "token-classification",
+            model=settings.model_name_or_path,
+            aggregation_strategy="simple",
+            device=-1,
+        )
+
+    def predict(self, text: str) -> list[dict]:
+        raw = self.pipe(text)
+        entities = []
+        for e in raw:
+            entities.append({
+                "type": e["entity_group"],
+                "text": e["word"],
+                "start": e["start"],
+                "end": e["end"],
+                "confidence": float(e["score"]),
+            })
+        return entities
