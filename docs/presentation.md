@@ -1,0 +1,1135 @@
+---
+marp: true
+theme: default
+paginate: true
+header: 'Сервис псевдонимизации ПДн'
+footer: '[github.com/MariaChew/pseudonymizer](https://github.com/MariaChew/pseudonymizer)'
+style: |
+  section {
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    background: #ffffff;
+    color: #1a1a1a;
+    font-size: 24px;
+    line-height: 1.5;
+    padding: 50px 40px 40px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  section.lead {
+    text-align: center;
+    justify-content: center;
+    height: 100%;
+    background: linear-gradient(135deg, #4338ca 0%, #7e22ce 100%);
+    color: #ffffff;
+  }
+  section.lead h1 {
+    font-size: 2.5em;
+    margin-bottom: 0.3em;
+    font-weight: 700;
+    color: #ffffff;
+  }
+  section.lead h2 {
+    color: #ffffff;
+    border: none;
+  }
+  section.lead p { font-size: 1.1em; opacity: 0.95; }
+  section.lead strong { color: #fde68a; }
+
+  /* шапка и подвал закреплены по краям и не мешают заголовку */
+  header, footer {
+    position: absolute;
+    left: 40px;
+    right: 40px;
+    font-size: 20px;
+    line-height: 1.2;
+    color: #9096a2;
+    font-style: italic;
+  }
+  header { top: 12px; }
+  footer { bottom: 12px; }
+  section.lead header,
+  section.lead footer { color: rgba(255, 255, 255, 0.9); }
+    /* Стили для ссылки в подвале */
+  footer a {
+    color: inherit;
+    text-decoration: none;
+  }
+  footer a:hover {
+    text-decoration: underline;
+  }
+
+  h1, h2, h3 { color: #1a1a1a; margin-bottom: 0.4em; font-weight: 600; }
+  h1 { font-size: 1.8em; }
+  h2 {
+    font-size: 1.4em;
+    color: #667eea;
+    border-bottom: 2px solid #667eea;
+    padding-bottom: 0.15em;
+    margin-top: 0;
+  }
+  h3 { font-size: 1.1em; color: #555; }
+  .columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+    align-items: start;
+  }
+  .cols-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .metric-box {
+    background: #f8f9fa;
+    padding: 18px;
+    border-radius: 8px;
+    border-left: 4px solid #667eea;
+    margin: 12px 0;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85em; margin: 10px 0; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #e0e0e0; text-align: left; }
+  th { background: #f0f0f0; color: #667eea; font-weight: 600; }
+  code {
+    background: #f0f0f0;
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #667eea;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 0.9em;
+  }
+  pre { background: #f8f9fa; padding: 12px; border-radius: 6px; font-size: 0.85em; }
+  pre code { background: transparent; padding: 0; color: #1a1a1a; }
+  ul { margin-bottom: 0.4em; }
+  li { margin-bottom: 0.2em; font-size: 0.95em; }
+  strong { color: #667eea; }
+
+  /* --- плотная вёрстка для перегруженных слайдов --- */
+  section.compact { font-size: 20px; line-height: 1.35; }
+  section.compact h2 { font-size: 1.3em; margin-bottom: 0.2em; }
+  section.compact h3 { font-size: 1em; margin-bottom: 0.3em; }
+  section.compact p { margin: 0.3em 0; }
+  section.compact li { margin-bottom: 0.08em; line-height: 1.3; }
+  section.compact pre {
+    font-size: 0.7em;
+    padding: 10px;
+    line-height: 1.28;
+    margin: 6px 0;
+  }
+  section.compact table { font-size: 0.76em; margin: 6px 0; }
+  section.compact th, section.compact td { padding: 4px 8px; }
+  section.compact .metric-box { padding: 12px 14px; margin: 8px 0; }
+  section.compact .columns { gap: 20px; }
+
+  /* --- демонстрация псевдонимизации (слайд 01) --- */
+  .demo {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 16px;
+    align-items: stretch;
+    margin: 18px 0 12px;
+  }
+  .demo-card {
+    border-radius: 10px;
+    padding: 12px 16px 14px;
+    border-left: 4px solid;
+    font-size: 1em;
+    line-height: 1.45;
+    box-shadow: 0 1px 3px rgba(26, 26, 26, 0.06);
+  }
+  .demo-card p { margin: 0; }
+  .demo-before {
+    background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+    border-left-color: #ef4444;
+  }
+  .demo-after {
+    background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+    border-left-color: #4338ca;
+  }
+  .demo-label {
+    font-size: 0.65em;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .demo-label::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 7px;
+    background: currentColor;
+    vertical-align: middle;
+  }
+  .demo-before .demo-label { color: #b91c1c; }
+  .demo-after  .demo-label { color: #4338ca; }
+  .pii {
+    background: #fecaca;
+    color: #991b1b;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .token {
+    background: #4338ca;
+    color: #ffffff;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .demo-arrow {
+    align-self: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #eef2ff;
+    color: #4338ca;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3em;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  /* ============================================================
+     СЛАЙД 04 (дополнительный): блок-схема архитектуры
+     ============================================================ */
+  .arch {
+    width: 100%;
+    max-width: 1000px;
+    margin: 6px auto 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .arch-node {
+    padding: 10px 26px;
+    border-radius: 10px;
+    border: 1.5px solid;
+    font-size: 0.8em;
+    font-weight: 600;
+    line-height: 1.2;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(26, 26, 26, 0.06);
+    white-space: nowrap;
+  }
+  .arch-user { color: #4338ca; border-color: #a5b4fc; background: #eef2ff; }
+  .arch-api  { color: #7e22ce; border-color: #d8b4fe; background: #faf5ff; }
+
+  /* «шины» запрос / ответ между узлами */
+  .arch-link {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 1px 0;
+  }
+  .arch-chip {
+    font-size: 0.58em;
+    padding: 3px 11px;
+    border-radius: 999px;
+    border: 1px solid #e2e5f0;
+    background: #f5f6fa;
+    color: #4b5563;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .arch-chip.req { color: #4338ca; border-color: #c7d0f5; background: #eef2ff; }
+  .arch-chip.res { color: #7e22ce; border-color: #ddd6fe; background: #f5f3ff; }
+
+  /* subgraph «Сервис» */
+  .arch-service {
+    width: 100%;
+    position: relative;
+    margin-top: 12px;
+    padding: 18px 20px 14px;
+    border: 2px dashed #b9c0e8;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #fbfcff 0%, #f4f6ff 100%);
+  }
+  .arch-service-title {
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0 10px;
+    background: #ffffff;
+    color: #4338ca;
+    font-size: 0.6em;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .arch-flow { display: flex; align-items: stretch; gap: 10px; }
+  .arch-step {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 9px 10px;
+    border: 1.5px solid #d3d7e6;
+    border-radius: 9px;
+    background: #ffffff;
+    text-align: center;
+    font-size: 0.72em;
+    line-height: 1.25;
+  }
+  .arch-step strong { display: block; font-weight: 600; color: #1a1a1a; }
+  .arch-step small {
+    display: block;
+    margin-top: 2px;
+    color: #7a8094;
+    font-size: 0.82em;
+  }
+  .arch-step.model {
+    border-color: #4338ca;
+    background: #eef2ff;
+    box-shadow: 0 0 0 3px rgba(67, 56, 202, 0.08);
+  }
+  .arch-step.model strong { color: #4338ca; }
+  .arch-arrow {
+    align-self: center;
+    color: #4338ca;
+    font-weight: 700;
+    font-size: 0.9em;
+    line-height: 1;
+  }
+
+  /* пунктирные связи: MLflow → модель и сервис → логи */
+  .arch-connectors {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    justify-items: center;
+    align-items: center;
+    height: 46px;
+  }
+  .arch-conn {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 0.56em;
+    font-style: italic;
+    color: #8b90a3;
+  }
+  .arch-conn .dash {
+    position: relative;
+    width: 0;
+    height: 30px;
+    border-left: 2px dashed #b9c0e8;
+  }
+  .arch-conn .dash::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+  }
+  .arch-conn.up .dash::after {
+    top: -1px;
+    transform: translate(-50%, -100%);
+    border-bottom: 6px solid #b9c0e8;
+  }
+  .arch-conn.down .dash::after {
+    bottom: -1px;
+    transform: translate(-50%, 100%);
+    border-top: 6px solid #b9c0e8;
+  }
+
+  /* нижние карточки */
+  .arch-cards {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .arch-card {
+    position: relative;
+    padding: 14px 14px 12px;
+    border: 1.5px dashed #d3d7e6;
+    border-radius: 12px;
+    background: #fbfbfe;
+  }
+  .arch-card-title {
+    position: absolute;
+    top: -9px;
+    left: 16px;
+    padding: 0 8px;
+    background: #ffffff;
+    color: #667eea;
+    font-size: 0.56em;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .arch-ml-flow { display: flex; align-items: center; gap: 8px; }
+  .arch-ml-flow .arch-mini { flex: 1 1 0; min-width: 0; }
+  .arch-mini {
+    padding: 7px 6px;
+    border: 1.5px solid #d3d7e6;
+    border-radius: 8px;
+    background: #ffffff;
+    text-align: center;
+    font-size: 0.64em;
+    line-height: 1.2;
+    color: #1a1a1a;
+  }
+  .arch-mini.store {
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-weight: 700;
+    font-size: 0.6em;
+    color: #4338ca;
+    background: #eef2ff;
+    border-color: #c7d0f5;
+  }
+  .arch-mon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .arch-mon .arch-mini { flex: none; padding: 7px 34px; }
+  .arch-caption {
+    text-align: center;
+    font-size: 0.56em;
+    font-style: italic;
+    color: #8b90a3;
+  }
+  .arch-note {
+    max-width: 1000px;
+    margin: 10px auto 0;
+    text-align: center;
+    font-size: 0.6em;
+    line-height: 1.4;
+    color: #8b90a3;
+  }
+
+    /* --- типы ПДн: таблица 4 семейств (слайд 03) --- */
+  .pii-table {
+    display: grid;
+    grid-template-columns: 1fr 1.45fr 1.15fr 1.75fr;
+    margin-top: 10px;
+    border: 1.5px solid #d3d7e6;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .pii-col {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid #e5e7f0;
+  }
+  .pii-col:last-child { border-right: none; }
+
+  .pii-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    font-size: 0.68em;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    color: #ffffff;
+    white-space: nowrap;
+  }
+  .pii-head .count {
+    padding: 0 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.25);
+    font-size: 0.9em;
+    letter-spacing: 0;
+  }
+  .pii-col.person    .pii-head { background: #4338ca; }
+  .pii-col.location  .pii-head { background: #0e7490; }
+  .pii-col.contacts  .pii-head { background: #7e22ce; }
+  .pii-col.documents .pii-head { background: #b45309; }
+
+  .pii-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 4px 6px;
+    padding: 8px 9px;
+    flex: 1 1 auto;
+    line-height: 1.3;
+    background: #ffffff;
+  }
+  .pii-body code {
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 0.8em;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pii-col.person    .pii-body code { color: #3730a3; background: #eef2ff; }
+  .pii-col.location  .pii-body code { color: #0e7490; background: #ecfeff; }
+  .pii-col.contacts  .pii-body code { color: #7e22ce; background: #faf5ff; }
+  .pii-col.documents .pii-body code { color: #b45309; background: #fffbeb; }
+---
+
+<!-- _class: lead -->
+
+# Сервис автоматической псевдонимизации ПДн
+
+## Безопасная передача документов без риска утечки
+
+**Худякова Мария**
+
+---
+
+## 01. БИЗНЕС-КОНТЕКСТ
+
+### Документ можно передавать без страха утечки
+
+<div class="columns">
+<div>
+
+**Проблема:**
+- Ручной поиск ПДн — медленно
+- Риск утечки при передаче
+- Штрафы регуляторов
+
+</div>
+<div>
+
+**Решение:**
+- Автодетекция 21 типа ПДн
+- Замена ПДн на токены: `[PERSON_1]`, `[PHONE_1]`
+
+</div>
+</div>
+
+<div class="demo">
+  <div class="demo-card demo-before">
+    <div class="demo-label">Было · ПДн в открытом виде</div>
+    <p>Охрана требует указывать паспорт <span class="pii">45хх12хх123456</span>, иначе не пустят.</p>
+  </div>
+  <div class="demo-arrow">→</div>
+  <div class="demo-card demo-after">
+    <div class="demo-label">Стало · ПДн заменены токеном</div>
+    <p>Охрана требует указывать паспорт <span class="token">[PASSPORT]</span>, иначе не пустят.</p>
+  </div>
+</div>
+
+**Цель:** снизить риски передачи персональных данных в сторонние сервисы
+
+---
+
+## 02. ЧТО ДЕЛАЕТ СИСТЕМА
+
+### Текст → детекция ПДн → токенизация
+
+<div class="columns">
+<div>
+
+**ВХОД:**
+- `document_text` — до 50 000 символов
+- `document_id` — ID документа
+- `anonymize_types` — типы ПДн (опц.)
+- `return_mapping` — вернуть карту (опц.)
+
+</div>
+<div>
+
+**ВЫХОД:**
+- `anonymized_text` — текст с токенами
+- `entities_found` — список ПДн
+- `mapping` — токен ↔ значение
+- `model_version` — версия модели
+
+</div>
+</div>
+
+**Режимы:** `mask`, `tag`, `anonymize`
+
+---
+
+<!-- _class: compact -->
+
+## 03. ДАННЫЕ
+
+### Два открытых датасета от red_mad_robot R&D
+
+<div class="columns">
+<div>
+
+**`pii_train`**
+- 17,137 строк
+- 21 тип ПДн, формат BIO
+- Синтетика + реальные логи
+- Сложные кейсы, опечатки
+
+</div>
+<div>
+
+**`pii_benchmark`**
+- 2,841 строка
+- Отложенный тест (held-out)
+- Лицензия MIT
+- Не пересекается с train
+
+</div>
+</div>
+
+**21 тип ПДн** — четыре семейства сущностей:
+
+<div class="pii-table">
+  <div class="pii-col person">
+    <div class="pii-head">ФИО · Person <span class="count">3</span></div>
+    <div class="pii-body">
+      <code>FIRST_NAME</code>
+      <code>LAST_NAME</code>
+      <code>MIDDLE_NAME</code>
+    </div>
+  </div>
+  <div class="pii-col location">
+    <div class="pii-head">Адрес · Location <span class="count">6</span></div>
+    <div class="pii-body">
+      <code>COUNTRY</code>
+      <code>REGION</code>
+      <code>DISTRICT</code>
+      <code>CITY</code>
+      <code>STREET</code>
+      <code>HOUSE</code>
+    </div>
+  </div>
+  <div class="pii-col contacts">
+    <div class="pii-head">Контакты · Contacts <span class="count">4</span></div>
+    <div class="pii-body">
+      <code>EMAIL</code>
+      <code>PHONE</code>
+      <code>URL</code>
+      <code>IP_ADDRESS</code>
+    </div>
+  </div>
+  <div class="pii-col documents">
+    <div class="pii-head">Документы · Documents <span class="count">8</span></div>
+    <div class="pii-body">
+      <code>PASSPORT</code>
+      <code>INN</code>
+      <code>SNILS</code>
+      <code>OMS</code>
+      <code>CREDIT_CARD</code>
+      <code>DRIVER_LICENSE</code>
+      <code>MILITARY_ID</code>
+      <code>BIRTH_CERTIFICATE</code>
+    </div>
+  </div>
+</div>
+
+---
+
+## 04. АРХИТЕКТУРА
+
+### Схема сервиса
+
+<div class="arch">
+
+  <div class="arch-node arch-user">Пользователь</div>
+
+  <div class="arch-link">
+    <span class="arch-chip req">↓ POST /v1/anonymize</span>
+    <span class="arch-chip res">↑ anonymized_text, entities_found</span>
+  </div>
+
+  <div class="arch-node arch-api">API Gateway / Backend</div>
+
+  <div class="arch-link">
+    <span class="arch-chip req">↓ запрос</span>
+    <span class="arch-chip res">↑ успешный ответ</span>
+  </div>
+
+  <div class="arch-service">
+    <div class="arch-service-title">Сервис автоматической псевдонимизации</div>
+    <div class="arch-flow">
+      <div class="arch-step">
+        <strong>Preprocessing</strong>
+        <small>валидация · нормализация</small>
+      </div>
+      <div class="arch-arrow">→</div>
+      <div class="arch-step model">
+        <strong>NER Модель</strong>
+        <small>rubert-tiny2</small>
+      </div>
+      <div class="arch-arrow">→</div>
+      <div class="arch-step">
+        <strong>Postprocessing</strong>
+        <small>замена на токены</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="arch-connectors">
+    <div class="arch-conn up">
+      <div class="dash"></div>
+      <span>model_artifact</span>
+    </div>
+    <div class="arch-conn down">
+      <div class="dash"></div>
+      <span>Latency, метрики уверенности</span>
+    </div>
+  </div>
+
+  <div class="arch-cards">
+    <div class="arch-card">
+      <div class="arch-card-title">ML Lifecycle</div>
+      <div class="arch-ml-flow">
+        <div class="arch-mini">train / test data</div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-mini">Обучение и оценка</div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-mini store">MLflow runs</div>
+      </div>
+    </div>
+    <div class="arch-card">
+      <div class="arch-card-title">Логи / Мониторинг</div>
+      <div class="arch-mon">
+        <div class="arch-mini store">Логи</div>
+        <div class="arch-caption">latency · confidence · 5xx · p95 / p99</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="arch-note">
+  Online-обработка: один документ на запрос · модель встроена в процесс API ·
+  при <code>confidence &lt; threshold</code> → <code>needs_human_review</code>
+</div>
+
+---
+
+## 05. КОМПОНЕНТЫ
+
+### Путь запроса от API до токенизации
+
+<div class="columns">
+<div>
+
+**Компоненты:**
+1. **FastAPI API** — валидация, `request_id`
+2. **Preprocessing** — нормализация, токенизация
+3. **NER-модель** — детекция ПДн
+4. **Postprocessing** — замена на токены
+5. **Хранилище токенов** — key-value с TTL
+6. **Мониторинг** — latency, уверенность
+
+</div>
+<div>
+
+**Узкие места:**
+
+| Проблема | Митигация |
+|----------|-----------|
+| Модель не загрузилась | 503, readiness, rollback |
+| Хранилище недоступно | TTL, retry, предупреждение |
+| Drift данных | Переоценка, дообучение |
+
+</div>
+</div>
+
+---
+
+## 06. КОНТРАКТ
+
+### REST API с Pydantic-валидацией, `POST /v1/anonymize`
+
+<div class="columns">
+<div>
+
+**Запрос**
+
+```json
+{
+  "document_text": "Иванов Иван, тел. +7 999 111-11-11",
+  "document_id": "doc_1",
+  "anonymize_types": ["name", "phone"],
+  "return_mapping": false
+}
+```
+
+</div>
+<div>
+
+**Ответ — 200 OK**
+
+```json
+{
+  "anonymized_text": "[PERSON_1], тел. [PHONE_1]",
+  "entities_found": [
+    {"type": "name", "token": "[PERSON_1]"},
+    {"type": "phone", "token": "[PHONE_1]"}
+  ],
+  "model_version": "2026-01-01"
+}
+```
+
+</div>
+</div>
+
+**SLA:** p95 ≤ 500 мс, p99 ≤ 1500 мс, 5xx < 1%
+**Ошибки:** `422 VALIDATION_ERROR`, `503 SERVICE_UNAVAILABLE`
+
+---
+
+## 07. ЭКСПЕРИМЕНТЫ
+
+### Лёгкая модель для скорости vs base-размер для качества
+
+<div class="columns">
+<div>
+
+**`cointegrated/rubert-tiny2`**
+
+- **＋** быстрое обучение и инференс, мало памяти
+- **＋** годится как baseline и fallback
+- **－** мала ёмкость для 21 типа
+- **－** хуже на редких типах и адресах
+
+| Метрика | Значение |
+|---------|----------|
+| Precision | 0.758 |
+| Recall | 0.724 |
+| Micro F1 | **0.740** |
+| Скорость | 1.0× |
+
+</div>
+<div>
+
+**Русскоязычная BERT-base**
+
+- **＋** лучше качество на большинстве типов
+- **＋** устойчивее к контексту и составным сущностям
+- **－** медленнее в 5–6 раз
+- **－** дороже в эксплуатации
+
+| Метрика | Значение |
+|---------|----------|
+| Precision | 0.846 |
+| Recall | 0.827 |
+| Micro F1 | **0.836** |
+| Скорость | ~5–6× медленнее |
+
+</div>
+</div>
+
+**Вывод:** base даёт прирост качества, но проигрывает по скорости
+
+---
+
+## 08. РЕЗУЛЬТАТЫ PER-ENTITY
+
+### F1 по типам сущностей — exact matching, 21 тип
+
+<div class="cols-3">
+<div>
+
+| Сущность | F1 |
+|----------|----|
+| EMAIL | **95.8** |
+| HOUSE | **90.4** |
+| MIDDLE_NAME | **89.4** |
+| OMS | 87.8 |
+| FIRST_NAME | 87.6 |
+| URL | 87.3 |
+| CREDIT_CARD | 85.4 |
+
+</div>
+<div>
+
+| Сущность | F1 |
+|----------|----|
+| STREET | 85.1 |
+| PHONE | 84.6 |
+| COUNTRY | 83.9 |
+| LAST_NAME | 82.3 |
+| BIRTH_CERTIF. | 81.3 |
+| CITY | 80.2 |
+| DRIVER_LICENSE | 79.3 |
+
+</div>
+<div>
+
+| Сущность | F1 |
+|----------|----|
+| PASSPORT | 79.0 |
+| REGION | 78.1 |
+| SNILS | 76.1 |
+| MILITARY_ID | 76.0 |
+| DISTRICT | 75.9 |
+| INN | 65.8 |
+| IP_ADDRESS | **33.5** |
+
+</div>
+</div>
+
+**Проблемные:** IP_ADDRESS, INN, SNILS, DISTRICT — нужны regex-правила и проверка границ
+
+---
+
+## 09. ERROR ANALYSIS
+
+### Где модель ошибается
+
+<div class="columns">
+<div>
+
+**Основные проблемы:**
+
+1. **IP_ADDRESS (F1 = 33.5)**  
+   Модель разбивает IP по точкам  
+   *Решение:* regex-правило
+
+2. **INN, SNILS (F1 = 65-76)**  
+   Нужны пост-правила, проверка контрольных сумм  
+   *Решение:* NER + валидация формата
+
+3. **Адресные сущности**  
+   CITY, DISTRICT, STREET смешиваются  
+   *Решение:* проверка границ
+
+</div>
+<div>
+
+**Риски:**
+
+- **Переобучение** — модель запоминает шаблоны
+- **Domain shift** — хуже на реальных документах
+- **Шум разметки** — часть меток LLM-ассистированная
+- **Дисбаланс классов** — редкие типы представлены меньше
+- **False negative** — пропуск ПДн критичнее
+
+**Митигация:** гибридная архитектура, аудит, переоценка
+
+</div>
+</div>
+
+---
+
+## 10. ТЕСТИРОВАНИЕ
+
+### Unit, integration, edge cases, UAT
+
+<div class="columns">
+<div>
+
+**Тест-план**
+
+- **Unit** — preprocessing, postprocessing, Pydantic
+- **Integration** — `/v1/anonymize` (pytest + httpx), все режимы
+- **Edge cases** — пустой список сущностей; текст 50 000 символов и превышение лимита → 422; опечатки, смешение языков, OCR-ошибки
+- **UAT** — приёмка бизнес-заказчиком на размеченном наборе
+
+</div>
+<div>
+
+**Найденный баг**
+
+Без `document_text` сервис отдавал `500` вместо `422`.
+
+**Исправление:** явная проверка обязательных полей в Pydantic + единый конверт ошибок, обновлён `api_contract.md`.
+
+**CI/CD:** ruff, mypy, pytest на каждый push, Docker build, smoke-тесты
+
+</div>
+</div>
+
+---
+
+## 11. ДЕПЛОЙ
+
+### Docker + CI/CD — воспроизводимость и readiness-пробы
+
+<div class="columns">
+<div>
+
+**Локальный запуск**
+
+```bash
+uvicorn src.pseudonymizer.main:app --reload
+```
+
+**Контейнер**
+
+```bash
+docker build -t pseudonymizer .
+docker run -p 8000:8000 pseudonymizer
+```
+
+</div>
+<div>
+
+**CI/CD (учебный уровень)**
+- Линтеры + pytest при каждом push
+- Сборка Docker-образа
+
+**Production-маршрут**
+- Kubernetes, readiness/liveness
+- Rollback по checksum артефакта
+- Canary / blue-green
+
+</div>
+</div>
+
+**Ограничение:** реальный облачный деплой в учебном проекте не выполнялся
+
+---
+
+## 12. МОНИТОРИНГ
+
+### Технические и модельные метрики
+
+<div class="columns">
+<div>
+
+**Метрики:**
+- **Технические:** запросы/час, 5xx, p95 latency (≤ 500 мс), p99 (≤ 1500 мс)
+- **Модельные:** доля ручных правок, средняя уверенность, переоценка на benchmark (F1, Recall, Precision)
+
+**Алерты:**
+- 5xx > 1% за 10 мин → разработчику
+- p95 > 500 мс за 15 мин → проверка нагрузки
+- Recall ниже порога → дообучение
+
+</div>
+<div>
+
+**Действия при отклонениях:**
+
+1. **Деградация модели:**  
+   Откат на предыдущую версию (checksum, readiness)
+
+2. **Drift данных:**  
+   Пополнение train, дообучение
+
+3. **Приватность:**  
+   Минимизация хранения, строгая авторизация, запрет ПДн в логах, аудит доступа
+
+</div>
+</div>
+
+---
+
+## 13. КАК МЫ РАБОТАЛИ
+
+### ИИ-ассистент — рутина, решения — команда
+
+<div class="columns">
+<div>
+
+**Зона ИИ-ассистента:**
+- Каркас репозитория
+- Рутинный код, CLI-обёртки
+- Автотесты, документация
+- Прогон проверок, поиск багов
+
+**Инструменты:**  
+Шаблоны, склейка pipeline, линтеры
+
+</div>
+<div>
+
+**Зона команды:**
+- Бизнес-требования
+- Выбор модели, тюнинг
+- Архитектура, контракт
+- Аудит безопасности, деплой
+- Приемка, защита проекта
+
+**Принцип:**  
+Каждый фрагмент: review → запуск → тесты → сверка. Ответственность на команде.
+
+</div>
+</div>
+
+---
+
+## 14. ВЫВОДЫ
+
+### Итоговое решение — гибридная архитектура
+
+<div class="columns">
+<div>
+
+**Результаты экспериментов**
+- Base BERT: Micro F1 **0.740 → 0.836**
+- Цена прироста — latency в 5–6 раз выше
+- Tiny2 — baseline или fallback
+
+**Основные ошибки**
+- IP_ADDRESS, INN, SNILS, DISTRICT, MILITARY_ID
+- Адресные сущности чувствительны к границам
+
+</div>
+<div>
+
+**Целевая схема**
+
+```
+NER + regex/правила
+    + пороги уверенности
+    + аудит false negative
+```
+
+**Критерии выбора:** не только F1, но и latency, стоимость инференса, полнота обнаружения ПДн, риск утечки
+
+</div>
+</div>
+
+---
+
+## 15. ИТОГ
+
+### Ограничения и следующий шаг
+
+<div class="columns">
+<div>
+
+**Ограничения**
+- Оценка на синтетике и открытом бенчмарке
+- Нет production-кластера и полноценного CI/CD
+- Weak-разметка: часть меток LLM-ассистированная
+
+**Риски:** domain shift, коллизии плейсхолдеров, ошибки OCR
+
+</div>
+<div>
+
+**Следующий шаг**
+1. Автопереобучение по расписанию (MLflow)
+2. Тестирование порогов `confidence`
+3. Production-деплой с Kubernetes и feedback loop
+4. Human-verified подвыборка
+
+**Главный результат:** полный инженерный путь — от задачи и данных до модели, API, тестов, деплоя и границ
+
+</div>
+</div>
+
+---
+
+<!-- _class: lead -->
+
+# Спасибо!
+
+## Готовы к вопросам
+
+**Сервис автоматической псевдонимизации ПДн**
+
+Худякова Мария — Декабрь 2026
