@@ -199,9 +199,7 @@ style: |
     line-height: 1;
   }
 
-  /* ============================================================
-     СЛАЙД 04 (дополнительный): блок-схема архитектуры
-     ============================================================ */
+  /* Слайд 4 */
   .arch {
     width: 100%;
     max-width: 1000px;
@@ -481,6 +479,195 @@ style: |
   .pii-col.location  .pii-body code { color: #0e7490; background: #ecfeff; }
   .pii-col.contacts  .pii-body code { color: #7e22ce; background: #faf5ff; }
   .pii-col.documents .pii-body code { color: #b45309; background: #fffbeb; }
+
+  .ai-flow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 6px 0 14px;
+    flex-wrap: wrap;
+  }
+  .ai-flow-node {
+    padding: 7px 13px;
+    border-radius: 10px;
+    font-size: 0.7em;
+    font-weight: 600;
+    line-height: 1.2;
+    border: 1.5px solid #d3d7e6;
+    background: #f8f9fc;
+    color: #4b5563;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(26, 26, 26, 0.05);
+  }
+  .ai-flow-ai {
+    background: #faf5ff;
+    border-color: #d8b4fe;
+    color: #7e22ce;
+  }
+  .ai-flow-human {
+    background: #eef2ff;
+    border-color: #a5b4fc;
+    color: #4338ca;
+  }
+  .ai-flow-done {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #047857;
+  }
+  .ai-flow-arrow {
+    color: #a5b4fc;
+    font-weight: 700;
+    font-size: 0.9em;
+  }
+
+  .ai-grid {
+    display: grid;
+    grid-template-columns: 1fr 70px 1fr;
+    gap: 0;
+    align-items: stretch;
+    margin: 4px 0 14px;
+  }
+  .ai-card {
+    border-radius: 14px;
+    padding: 14px 16px 12px;
+    border: 1.5px solid;
+    display: flex;
+    flex-direction: column;
+  }
+  .ai-ai {
+    background: linear-gradient(160deg, #faf5ff 0%, #f3e8ff 100%);
+    border-color: #d8b4fe;
+  }
+  .ai-team {
+    background: linear-gradient(160deg, #eef2ff 0%, #e0e7ff 100%);
+    border-color: #a5b4fc;
+  }
+  .ai-card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .ai-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25em;
+    flex-shrink: 0;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+  }
+  .ai-ai .ai-icon   { background: linear-gradient(135deg, #7e22ce, #a855f7); }
+  .ai-team .ai-icon { background: linear-gradient(135deg, #4338ca, #6366f1); }
+  .ai-card-title {
+    font-size: 0.95em;
+    font-weight: 700;
+    color: #1a1a1a;
+    line-height: 1.15;
+  }
+  .ai-card-sub {
+    font-size: 0.68em;
+    font-weight: 600;
+    margin-top: 2px;
+    letter-spacing: 0.02em;
+  }
+  .ai-ai .ai-card-sub   { color: #7e22ce; }
+  .ai-team .ai-card-sub { color: #4338ca; }
+
+  .ai-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    flex: 1 1 auto;
+  }
+  .ai-list li {
+    position: relative;
+    padding-left: 20px;
+    margin-bottom: 6px;
+    font-size: 0.8em;
+    line-height: 1.3;
+    color: #1a1a1a;
+  }
+  .ai-list li::before {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 0.5em;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .ai-ai .ai-list li::before   { background: #a855f7; }
+  .ai-team .ai-list li::before { background: #6366f1; }
+
+  .ai-footnote {
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px dashed #d8b4fe;
+    font-size: 0.66em;
+    font-style: italic;
+    color: #7e22ce;
+    text-align: center;
+  }
+
+  .ai-mid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 4px;
+  }
+  .ai-mid-line {
+    width: 0;
+    flex: 1 1 auto;
+    min-height: 24px;
+    border-left: 2px dashed #c7d2fe;
+  }
+  .ai-mid-badge {
+    width: 62px;
+    padding: 7px 4px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #4338ca, #7e22ce);
+    color: #ffffff;
+    font-size: 0.48em;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    box-shadow: 0 3px 10px rgba(67, 56, 202, 0.3);
+  }
+
+  .ai-conclusion {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #4338ca 0%, #7e22ce 100%);
+    color: #ffffff;
+    font-size: 0.8em;
+    line-height: 1.4;
+    box-shadow: 0 4px 14px rgba(67, 56, 202, 0.25);
+  }
+  .ai-conclusion strong { color: #fde68a; }
+  .ai-check {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05em;
+    font-weight: 700;
+    color: #ffffff;
+  }
 ---
 
 <!-- _class: lead -->
@@ -831,7 +1018,7 @@ style: |
 
 ---
 
-## 08. РЕЗУЛЬТАТЫ PER-ENTITY
+## 07. ЭКСПЕРИМЕНТЫ. РЕЗУЛЬТАТЫ ПО СУЩНОСТЯМ
 
 ### F1 по типам сущностей — exact matching, 21 тип
 
@@ -881,7 +1068,7 @@ style: |
 
 ---
 
-## 09. ERROR ANALYSIS
+## 08. АНАЛИЗ ОШИБОК
 
 ### Где модель ошибается
 
@@ -920,7 +1107,7 @@ style: |
 
 ---
 
-## 10. ТЕСТИРОВАНИЕ
+## 09. ТЕСТИРОВАНИЕ
 
 ### Unit, integration, edge cases, UAT
 
@@ -950,7 +1137,7 @@ style: |
 
 ---
 
-## 11. ДЕПЛОЙ
+## 10. ДЕПЛОЙ
 
 ### Docker + CI/CD — воспроизводимость и readiness-пробы
 
@@ -989,7 +1176,7 @@ docker run -p 8000:8000 pseudonymizer
 
 ---
 
-## 12. МОНИТОРИНГ
+## 11. МОНИТОРИНГ
 
 ### Технические и модельные метрики
 
@@ -1024,41 +1211,70 @@ docker run -p 8000:8000 pseudonymizer
 
 ---
 
-## 13. КАК МЫ РАБОТАЛИ
+## 12. ИИ-АССИСТЕНТ В РАБОТЕ
 
-### ИИ-ассистент — рутина, решения — команда
+### ИИ ускоряет рутину — команда отвечает за результат
 
-<div class="columns">
-<div>
-
-**Зона ИИ-ассистента:**
-- Каркас репозитория
-- Рутинный код, CLI-обёртки
-- Автотесты, документация
-- Прогон проверок, поиск багов
-
-**Инструменты:**  
-Шаблоны, склейка pipeline, линтеры
-
+<div class="ai-flow">
+  <div class="ai-flow-node">Идея / требования</div>
+  <div class="ai-flow-arrow">→</div>
+  <div class="ai-flow-node ai-flow-ai">ИИ: каркас, код, тесты, доки</div>
+  <div class="ai-flow-arrow">→</div>
+  <div class="ai-flow-node ai-flow-human">Команда: review, аудит, приёмка</div>
+  <div class="ai-flow-arrow">→</div>
+  <div class="ai-flow-node ai-flow-done">Готовый сервис</div>
 </div>
-<div>
 
-**Зона команды:**
-- Бизнес-требования
-- Выбор модели, тюнинг
-- Архитектура, контракт
-- Аудит безопасности, деплой
-- Приемка, защита проекта
+<div class="ai-grid">
+  <div class="ai-card ai-ai">
+    <div class="ai-card-head">
+      <div class="ai-icon">🤖</div>
+      <div>
+        <div class="ai-card-title">Зона ИИ-ассистента</div>
+        <div class="ai-card-sub">Ускорение рутины</div>
+      </div>
+    </div>
+    <ul class="ai-list">
+      <li>Формирование каркаса репозитория</li>
+      <li>Написание рутинного кода</li>
+      <li>Генерация автотестов</li>
+      <li>Черновики технической документации</li>
+    </ul>
+    <div class="ai-footnote">на основе наших спецификаций</div>
+  </div>
 
-**Принцип:**  
-Каждый фрагмент: review → запуск → тесты → сверка. Ответственность на команде.
+  <div class="ai-mid">
+    <div class="ai-mid-line"></div>
+    <div class="ai-mid-badge">Human<br>review</div>
+    <div class="ai-mid-line"></div>
+  </div>
 
+  <div class="ai-card ai-team">
+    <div class="ai-card-head">
+      <div class="ai-icon">👥</div>
+      <div>
+        <div class="ai-card-title">Зона команды</div>
+        <div class="ai-card-sub">Решения и ответственность</div>
+      </div>
+    </div>
+    <ul class="ai-list">
+      <li>Бизнес-требования и правила</li>
+      <li>Выбор ML-модели, тюнинг гиперпараметров</li>
+      <li>Аудит безопасности</li>
+      <li>Настройка деплоя</li>
+      <li>Приёмка результата и защита проекта</li>
+    </ul>
+  </div>
 </div>
+
+<div class="ai-conclusion">
+  <span class="ai-check">✓</span>
+  ИИ помог быстрее пройти путь от идеи до кода, но <strong>именно команда несёт ответственность</strong> за качество, безопасность данных и готовность сервиса к использованию
 </div>
 
 ---
 
-## 14. ВЫВОДЫ
+## 13. ВЫВОДЫ
 
 ### Итоговое решение — гибридная архитектура
 
@@ -1092,7 +1308,7 @@ NER + regex/правила
 
 ---
 
-## 15. ИТОГ
+## 14. ИТОГ
 
 ### Ограничения и следующий шаг
 
@@ -1125,7 +1341,7 @@ NER + regex/правила
 
 # Спасибо!
 
-## Готовы к вопросам
+## Готова к вопросам
 
 **Сервис автоматической псевдонимизации ПДн**
 
