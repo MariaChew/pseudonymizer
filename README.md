@@ -7,9 +7,18 @@
 * [Отчёт (Markdown)](https://github.com/MariaChew/pseudonymizer/blob/main/REPORT.md)
 * [Презентация (PDF)](https://github.com/MariaChew/pseudonymizer/blob/main/docs/presentation.pdf)
 
-## Автор
+## Команда
 
-Мария Худякова
+### Кочеткова Арина — Аналитик
+- Написание жизненного цикла ИИ-системы и формулировка бизнес-задачи.
+- Написание API-контракта (`docs/api_contract.md`).
+- Поиск и анализ датасетов (`pii_train`, `pii_benchmark`).
+
+### Худякова Мария — Аналитик / Data Scientist / ML Engineer / AI/MLOps Engineer
+- **Data Scientist:** выбор архитектуры NER-модели (`rubert-base` / `rubert-tiny2`), проведение экспериментов, обучение и оценка модели на `pii_train` и `pii_benchmark`, анализ ошибок, тюнинг гиперпараметров, логирование.
+- **ML Engineer:** разработка пайплайна предобработки и постобработки текста, интеграция NER-модели в FastAPI-сервис, написание скриптов обучения (`scripts/train.py`) и оценки (`scripts/evaluate.py`), рефакторинг кода, тесты (pytest).
+- **AI/MLOps Engineer:** контейнеризация приложения (`Dockerfile`, `docker-compose.yml`), реализация REST API, подготовка плана мониторинга (latency, доля ручных правок, уверенность модели) и алертов.
+- **Аналитик:** подготовка презентации и отчетных документов (`README.md`, `REPORT.md`, `presentation.pdf`)
 
 ## Возможности
 
