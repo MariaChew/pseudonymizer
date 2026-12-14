@@ -1,4 +1,5 @@
 from transformers import pipeline
+
 from ..configs.config import settings
 
 
@@ -12,14 +13,20 @@ class NERModel:
         )
 
     def predict(self, text: str) -> list[dict]:
-        raw = self.pipe(text)
+        # Явно фиксируем truncation/max_length, чтобы поведение не зависело
+        # от значений по умолчанию в transformers.
+        raw = self.pipe(text, truncation=True, max_length=512)
+
         entities = []
         for e in raw:
-            entities.append({
-                "type": e["entity_group"],
-                "text": e["word"],
-                "start": e["start"],
-                "end": e["end"],
-                "confidence": float(e["score"]),
-            })
+            entities.append(
+                {
+                    "type": e["entity_group"],
+                    "text": e["word"],
+                    "start": e["start"],
+                    "end": e["end"],
+                    "confidence": float(e["score"]),
+                }
+            )
+
         return entities

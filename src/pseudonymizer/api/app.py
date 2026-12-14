@@ -1,14 +1,16 @@
 import time
 import uuid
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from .schemas import PseudonymizeRequest, PseudonymizeResponse, ErrorResponse
+from .schemas import ErrorResponse, PseudonymizeRequest, PseudonymizeResponse
+from .validation import ensure_text_length
 from ..configs.config import settings
-from ..service.preprocessing import TextPreprocessor
 from ..service.model import NERModel
+from ..service.preprocessing import TextPreprocessor
 from ..service.tokenizer import Tokenizer
-from ..core.metrics import REQUEST_COUNT, REQUEST_LATENCY, NEEDS_REVIEW_COUNT
+from ..core.metrics import NEEDS_REVIEW_COUNT, REQUEST_COUNT, REQUEST_LATENCY
 
 app = FastAPI(title="PII Pseudonymizer", version=settings.model_version)
 
@@ -43,10 +45,19 @@ async def anonymize(payload: PseudonymizeRequest):
     if not payload.text.strip():
         raise HTTPException(
             status_code=422,
-            detail={"error": {"code": "VALIDATION_ERROR", "message": "Empty text"}},
+            detail={
+                "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Empty text",
+                }
+            },
         )
 
     text = preprocessor.normalize(payload.text)
+
+    # Страховка на случай, если нормализация неожиданно увеличит длину.
+    ensure_text_length(text)
+
     entities = model.predict(text)
 
     needs_review = any(
