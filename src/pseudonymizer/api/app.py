@@ -55,10 +55,19 @@ async def anonymize(payload: PseudonymizeRequest):
 
     text = preprocessor.normalize(payload.text)
 
-    # Страховка на случай, если нормализация неожиданно увеличит длину.
-    ensure_text_length(text)
+    # Разбиваем на фрагменты (передаём токенизатор модели, если доступен)
+    chunks = preprocessor.split_into_chunks(
+        text,
+        max_tokens=512,
+        overlap_tokens=64,
+        tokenizer=model.pipe.tokenizer,  # tokenizer из pipeline
+    )
 
-    entities = model.predict(text)
+    # Получаем сущности по всем фрагментам
+    entities = model.predict_chunks(chunks)
+
+    # Проверка ПДн в конце текста (дополнительный проход по последним 512 токенам)
+    # уже включена в разбиение, так как последний фрагмент всегда обрабатывается.
 
     needs_review = any(
         e["confidence"] < settings.confidence_threshold for e in entities
@@ -77,6 +86,7 @@ async def anonymize(payload: PseudonymizeRequest):
         model_version=settings.model_version,
         request_id=request_id,
     )
+
 
 
 @app.get("/health")

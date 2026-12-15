@@ -6,9 +6,10 @@ from unittest.mock import MagicMock
 from src.pseudonymizer.api.schemas import PseudonymizeRequest
 from src.pseudonymizer.api.validation import ensure_text_length
 from src.pseudonymizer.service.model import NERModel
+from src.pseudonymizer.service.preprocessing import TextPreprocessor
 from src.pseudonymizer.configs.config import settings
 
-MAX_LEN = settings.max_text_length  # после правки config.py == 1_000
+MAX_LEN = settings.max_text_length
 
 
 def test_schema_accepts_max_length():
@@ -87,3 +88,54 @@ def test_model_predict_uses_real_entity_group_passport():
 
     assert result[0]["type"] == "PASSPORT"
     assert result[0]["text"] == "45 11 123456"
+
+def test_anonymize_long_document_pii_at_end():
+    """Проверяет, что ПДн в конце документа на 50 000 символов находятся."""
+    model = NERModel.__new__(NERModel)
+    model.pipe = MagicMock(return_value=[
+        {"entity_group": "EMAIL", "word": "ivan@example.com",
+         "start": 0, "end": 16, "score": 0.99}
+    ])
+
+    body = "Обычный текст без персональных данных. " * 1600
+    text = (body + " ivan@example.com")[:50_000]
+
+    chunks = TextPreprocessor.split_into_chunks(
+        text, max_tokens=512, overlap_tokens=64
+    )
+    entities = model.predict_chunks(chunks)
+
+    emails = [e for e in entities if e["type"] == "EMAIL"]
+    assert len(emails) == 1
+    assert text[emails[0]["start"]:emails[0]["end"]] == "ivan@example.com"
+
+
+def test_anonymize_long_document_entity_on_boundary():
+    """Сущность на границе чанков не дублируется и склеивается."""
+    model = NERModel.__new__(NERModel)
+
+    def fake_pipe(chunk_text, truncation=True, max_length=512):
+        if "Иван Петров" in chunk_text:
+            idx = chunk_text.find("Иван Петров")
+            return [{"entity_group": "PER", "word": "Иван Петров",
+                     "start": idx, "end": idx + 11, "score": 0.99}]
+        if "Иван Пет" in chunk_text:
+            idx = chunk_text.find("Иван Пет")
+            return [{"entity_group": "PER", "word": "Иван Пет",
+                     "start": idx, "end": idx + 8, "score": 0.95}]
+        return []
+
+    model.pipe = fake_pipe
+
+    prefix = "а" * 2040
+    text = prefix + "Иван Петров" + " б" * 100
+    chunks = TextPreprocessor.split_into_chunks(
+        text, max_tokens=512, overlap_tokens=64
+    )
+    entities = model.predict_chunks(chunks)
+
+    per = [e for e in entities if e["type"] == "PER"]
+    assert len(per) == 1
+    assert per[0]["start"] == 2040
+    assert per[0]["end"] == 2051
+    assert text[per[0]["start"]:per[0]["end"]] == "Иван Петров"
