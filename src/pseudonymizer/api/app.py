@@ -54,13 +54,20 @@ async def anonymize(payload: PseudonymizeRequest):
         )
 
     text = preprocessor.normalize(payload.text)
+    if not text:
+        raise HTTPException(
+            status_code=422,
+            detail={"error": {"code": "VALIDATION_ERROR", "message": "Empty text"}},
+        )
+    
+    ensure_text_length(text)
 
     # Разбиваем на фрагменты (передаём токенизатор модели, если доступен)
     chunks = preprocessor.split_into_chunks(
         text,
         max_tokens=512,
         overlap_tokens=64,
-        tokenizer=model.pipe.tokenizer,  # tokenizer из pipeline
+        tokenizer=model.pipe.tokenizer,
     )
 
     # Получаем сущности по всем фрагментам
@@ -96,4 +103,9 @@ async def health():
 
 @app.get("/ready")
 async def ready():
-    return {"status": "ready"}
+    if getattr(model, "pipe", None) is None:
+        raise HTTPException(
+            status_code=503,
+            detail={"error": {"code": "SERVICE_UNAVAILABLE", "message": "Model is not loaded"}},
+        )
+    return {"status": "yes", "model_version": settings.model_version}

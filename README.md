@@ -15,9 +15,9 @@
 - Поиск и анализ датасетов (`pii_train`, `pii_benchmark`).
 
 ### Худякова Мария — Аналитик / Data Scientist / ML Engineer / AI/MLOps Engineer
-- **Data Scientist:** выбор архитектуры NER-модели (`rubert-base` / `rubert-tiny2`), проведение экспериментов, обучение и оценка модели на `pii_train` и `pii_benchmark`, анализ ошибок, тюнинг гиперпараметров, логирование.
-- **ML Engineer:** разработка пайплайна предобработки и постобработки текста, интеграция NER-модели в FastAPI-сервис, написание скриптов обучения (`scripts/train.py`) и оценки (`scripts/evaluate.py`), рефакторинг кода, тесты (pytest).
-- **AI/MLOps Engineer:** контейнеризация приложения (`Dockerfile`, `docker-compose.yml`), реализация REST API, подготовка плана мониторинга (latency, доля ручных правок, уверенность модели) и алертов.
+- **Data Scientist:** выбор архитектуры NER-модели, проведение экспериментов, обучение и оценка модели, анализ ошибок, тюнинг гиперпараметров, логирование.
+- **ML Engineer:** разработка пайплайна предобработки и постобработки текста, интеграция NER-модели в FastAPI-сервис, написание скриптов обучения и оценки, рефакторинг кода, тесты (pytest).
+- **AI/MLOps Engineer:** контейнеризация приложения, реализация REST API, подготовка плана мониторинга (latency, доля ручных правок, уверенность модели) и алертов.
 - **Аналитик:** подготовка презентации и отчетных документов (`README.md`, `REPORT.md`, `presentation.pdf`)
 
 ## Возможности
@@ -35,7 +35,7 @@
 - **FastAPI API** — валидация запроса, версионирование, коды ошибок, выдача `request_id`.
 - **Preprocessing** — нормализация текста, разбиение на предложения/токены.
 - **NER-модель** — поиск и классификация сущностей ПДн в формате BIO.
-- **Токенизация** — замена найденных сущностей на токены (`[PERSON_1]`, `[PHONE_2]`).
+- **Токенизация** — замена найденных сущностей на токены (`[PERSONSON_1]`, `[PHONE_2]`).
 - **Хранилище токенов** — временное сопоставление «токен → исходное значение» с TTL.
 
 Подробнее — в [docs/architecture.md](https://github.com/MariaChew/pseudonymizer/blob/main/docs/architecture.md).
@@ -48,36 +48,75 @@
 
 ```json
 {
-  "document_text": "Иванов Иван Иванович, тел. +7 999 111-11-11, email: ivanov@email.ru",
-  "document_id": "doc_1",
-  "anonymize_types": ["name", "phone", "email"],
-  "return_mapping": false
+  "text": "Иванов Иван, тел. +7 999 111-11-11",
+  "mode": "mask"
 }
 ```
+Обязательное поле: `text` (максимум 50 000 символов).
 
-Обязательные поля: `document_text` (максимум 50 000 символов) и `document_id` (уникальный идентификатор для трассировки). Поле `anonymize_types` опционально: если не передано, заменяются все поддерживаемые типы.
+Опциональное поле: `mode`: режим обработки, по умолчанию `mask`.
+Допустимые значения:
+- `mask` — замена ПДн на маски вида `[LAST_NAME_1]`, `[FIRST_NAME_1]`, `[PHONE_1]`, `[EMAIL_1]` (нумерация в пределах типа сущности, слева направо);
+- `tag` — замена на теги вида `<LAST_NAME_1>`, `<PHONE_1>`;
+- `anonymize` — замена на псевдонимы вида `[[LAST_NAME_1]]`, `[[PHONE_1]]` с возвратом карты соответствий `token_map`.
 
 ### Пример ответа (200 OK)
 
 ```json
 {
-  "anonymized_text": ", тел. , email: ",
+  "pseudonymized_text": "<LAST_NAME> <FIRST_NAME>, тел. <PHONE>",
   "entities_found": [
-    {"type": "name", "token": "[PERSON_1]"},
-    {"type": "phone", "token": "[PHONE_2]"},
-    {"type": "email", "token": "[EMAIL_3]"}
+    {
+      "type": "LAST_NAME",
+      "text": "Иванов",
+      "start": 0,
+      "end": 6,
+      "confidence": 0.99
+    },
+    {
+      "type": "FIRST_NAME",
+      "text": "Иван",
+      "start": 7,
+      "end": 11,
+      "confidence": 0.99
+    },
+    {
+      "type": "PHONE",
+      "text": "+7 999 111-11-11",
+      "start": 19,
+      "end": 36,
+      "confidence": 0.97
+    },
   ],
-  "model_version": "2026-01-01"
+  "needs_human_review": false,
+  "token_map": null,
+  "model_version": "v1.0.0-rubert-tiny2-ner-v1",
+  "request_id": "3f2c1a9e-5b7d-4c2a-9f1e-8d6a0b3c4e5f"
 }
 ```
 
-Если `return_mapping: true`, в ответе также возвращаются поля `original` в `entities_found` и массив `mapping` с парами `token → value`.
+Поля ответа:
+- `pseudonymized_text` — обработанный текст;
+- `entities_found` — список сущностей `{type, text, start, end, confidence}`
+  в глобальных координатах исходного документа;
+- `needs_human_review` — `true`, если есть сущности с уверенностью ниже порога `confidence_threshold` (по умолчанию `0.70`);
+- `token_map` — словарь `токен → исходное значение` (только при `mode="anonymize"`, иначе `null`); ключи имеют формат `[[TYPE_N]]`, значения — исходные подстроки;
+- `model_version` — версия модели;
+- `request_id` — UUID запроса для трассировки (генерируется на каждый запрос).
+
+### Служебные эндпоинты
+- `GET /health` — проверка жизнеспособности сервиса: `{"status": "ok"}`. Используется в `healthcheck` Docker Compose.
+- `GET /ready` — проверка готовности сервиса: возвращает : `{"status": "yes"}`, либо `503` с телом `{"error": {"code": "SERVICE_UNAVAILABLE", "message": "Model is not loaded"}}`, если NER-модель не инициализирована.
+
+### Ошибки
+- `422` — пустой текст (`code: "VALIDATION_ERROR"`, `message: "Empty text"`), превышение максимальной длины текста, недопустимый режим обработки или невалидный JSON;
+- `500` — внутренняя ошибка (`code: "INTERNAL_ERROR"`).
 
 Полный контракт — в [docs/api_contract.md](https://github.com/MariaChew/pseudonymizer/blob/main/docs/api_contract.md).
 
 ## Запуск через Docker
 
-В репозитории есть готовый `Dockerfile` (расположен в папке `docker/`).
+В репозитории есть готовый `Dockerfile` (расположен в папке `docker/`) и `docker-compose.yml` в корне.
 
 ### Сборка образа
 
@@ -92,26 +131,32 @@ docker build -f docker/Dockerfile -t pseudonymizer .
 ### Запуск контейнера
 
 ```bash
-docker run --rm -p 8000:8000 pseudonymizer
+docker run --rm -p 8081:8081 pseudonymizer
 ```
 
-Сервис будет доступен по адресу `http://localhost:8000`. Внутри контейнера приложение запускается через Uvicorn на порту 8000:
+Сервис будет доступен по адресу `http://localhost:8081`. Внутри контейнера приложение запускается через Uvicorn на порту 8081 :
 
 ```
-uvicorn src.pseudonymizer.api.app:app --host 0.0.0.0 --port 8000
+uvicorn src.pseudonymizer.api.app:app --host 0.0.0.0 --port 8081
 ```
+
+### Запуск через docker-compose
+```bash
+docker compose up --build
+```
+
+Сервис `pseudonymizer` публикуется на порту `8081`.
 
 ### Проверка работы
 
 После запуска можно отправить тестовый запрос:
 
 ```bash
-curl -X POST http://localhost:8000/v1/anonymize \
+curl -X POST http://localhost:8081/v1/anonymize \
   -H "Content-Type: application/json" \
   -d '{
-    "document_text": "Иванов Иван Иванович, тел. +7 999 111-11-11",
-    "document_id": "test_1",
-    "anonymize_types": ["name", "phone"]
+    "text": "Иванов Иван Иванович, тел. +7 999 111-11-11",
+    "mode": "mask"
   }'
 ```
 
@@ -125,7 +170,7 @@ curl -X POST http://localhost:8000/v1/anonymize \
    ```
 2. Запустите сервис:
    ```bash
-   uvicorn src.pseudonymizer.api.app:app --reload --port 8000
+   uvicorn src.pseudonymizer.api.app:app --reload --port 8081
    ```
 
 Скрипты для обучения и оценки модели находятся в папке `scripts/` (`train.py`, `evaluate.py`).

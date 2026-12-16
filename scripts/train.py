@@ -104,7 +104,7 @@ args = TrainingArguments(
     learning_rate=2e-5,
     per_device_train_batch_size=16,
     num_train_epochs=3,
-    evaluation_strategy="epoch",
+    eval_strategy="epoch",
     save_strategy="epoch",
     load_best_model_at_end=True,
 )

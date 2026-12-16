@@ -123,9 +123,8 @@ class ModelEvaluator:
 
 
 if __name__ == "__main__":
-    # Указываем модель с HuggingFace и тестовый датасет
     evaluator = ModelEvaluator(
-        model_name="redmadrobot-rnd/rubert-base-pii-ner",
+        model_name="./model",
         dataset_name="redmadrobot-rnd/pii_benchmark"
     )
     evaluator.run()
