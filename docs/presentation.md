@@ -69,7 +69,11 @@ style: |
     padding-bottom: 0.15em;
     margin-top: 0;
   }
-  h3 { font-size: 1.1em; color: #555; }
+  h3 { 
+    font-size: 1.1em; 
+    color: #555; 
+    margin-top: 0;
+  }
   .columns {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -82,6 +86,8 @@ style: |
     gap: 18px;
     align-items: start;
   }
+  .f1-high { color: #16a34a; font-weight: 700; }
+  .f1-low  { color: #dc2626; font-weight: 700; }
   .metric-box {
     background: #f8f9fa;
     padding: 18px;
@@ -107,7 +113,7 @@ style: |
   strong { color: #667eea; }
 
   /* --- плотная вёрстка для перегруженных слайдов --- */
-  section.compact { font-size: 20px; line-height: 1.35; }
+  section.compact { font-size: 22px; line-height: 1.35; }
   section.compact h2 { font-size: 1.3em; margin-bottom: 0.2em; }
   section.compact h3 { font-size: 1em; margin-bottom: 0.3em; }
   section.compact p { margin: 0.3em 0; }
@@ -697,7 +703,7 @@ style: |
 
 **Решение:**
 - Автодетекция 21 типа ПДн
-- Замена ПДн на токены: `[PERSON_1]`, `[PHONE_1]`
+- Замена ПДн на токены: `[LAST_NAME_1]`, `[PHONE_1]`
 
 </div>
 </div>
@@ -710,7 +716,7 @@ style: |
   <div class="demo-arrow">→</div>
   <div class="demo-card demo-after">
     <div class="demo-label">Стало · ПДн заменены токеном</div>
-    <p>Охрана требует указывать паспорт <span class="token">[PASSPORT]</span>, иначе не пустят.</p>
+    <p>Охрана требует указывать паспорт <span class="token">[PASSPORT_1]</span>, иначе не пустят.</p>
   </div>
 </div>
 
@@ -726,24 +732,26 @@ style: |
 <div>
 
 **ВХОД:**
-- `document_text` — до 50 000 символов
-- `document_id` — ID документа
-- `anonymize_types` — типы ПДн (опц.)
-- `return_mapping` — вернуть карту (опц.)
+- `text` — до 50 000 символов (обязательное)
+- `mode` — режим: `mask` / `tag` / `anonymize` (опц., по умолчанию `mask`)
 
 </div>
 <div>
 
 **ВЫХОД:**
-- `anonymized_text` — текст с токенами
-- `entities_found` — список ПДн
-- `mapping` — токен ↔ значение
-- `model_version` — версия модели
+- `pseudonymized_text` — текст с токенами
+- `entities_found` — `{type, text, start, end, confidence}`
+- `needs_human_review` — флаг ручной проверки
+- `token_map` — `token → значение` (только `anonymize`)
+- `model_version`, `request_id`
 
 </div>
 </div>
 
-**Режимы:** `mask`, `tag`, `anonymize`
+**Режимы и формат токенов:**
+- `mask` → `[TYPE_N]` (например `[LAST_NAME_1]`)
+- `tag` → `<TYPE_N>`
+- `anonymize` → `[[TYPE_N]]` + `token_map`
 
 ---
 
@@ -830,7 +838,7 @@ style: |
 
   <div class="arch-link">
     <span class="arch-chip req">↓ POST /v1/anonymize</span>
-    <span class="arch-chip res">↑ anonymized_text, entities_found</span>
+    <span class="arch-chip res">↑ pseudonymized_text, entities_found</span>
   </div>
 
   <div class="arch-node arch-api">API Gateway / Backend</div>
@@ -845,17 +853,17 @@ style: |
     <div class="arch-flow">
       <div class="arch-step">
         <strong>Preprocessing</strong>
-        <small>валидация · нормализация</small>
+        <small>валидация · нормализация · чанкинг</small>
       </div>
       <div class="arch-arrow">→</div>
       <div class="arch-step model">
         <strong>NER Модель</strong>
-        <small>rubert-tiny2</small>
+        <small>rubert-tiny2 · чанки 512, overlap 64</small>
       </div>
       <div class="arch-arrow">→</div>
       <div class="arch-step">
         <strong>Postprocessing</strong>
-        <small>замена на токены</small>
+        <small>склейка · замена на токены</small>
       </div>
     </div>
   </div>
@@ -894,8 +902,8 @@ style: |
 </div>
 
 <div class="arch-note">
-  Online-обработка: один документ на запрос · модель встроена в процесс API ·
-  при <code>confidence &lt; threshold</code> → <code>needs_human_review</code>
+  Online-обработка: один документ на запрос · модель встроена в процесс API · порт <code>8081</code> ·
+  служебные <code>/health</code> и <code>/ready</code> · при <code>confidence &lt; 0.70</code> → <code>needs_human_review</code>
 </div>
 
 ---
@@ -908,11 +916,11 @@ style: |
 <div>
 
 **Компоненты:**
-1. **FastAPI API** — валидация, `request_id`
-2. **Preprocessing** — нормализация, токенизация
-3. **NER-модель** — детекция ПДн
-4. **Postprocessing** — замена на токены
-5. **Хранилище токенов** — key-value с TTL
+1. **FastAPI API** — валидация, `request_id`, `/health` и `/ready`
+2. **Preprocessing** — нормализация, чанкинг (≤512 токенов, перекрытие 64)
+3. **NER-модель** — детекция ПДн по чанкам
+4. **Postprocessing** — склейка сущностей, глобальные смещения
+5. **Токенизация / token_map** — замена на токены в рамках запроса (`token_map` живёт только внутри одного вызова)
 6. **Мониторинг** — latency, уверенность
 
 </div>
@@ -922,14 +930,16 @@ style: |
 
 | Проблема | Митигация |
 |----------|-----------|
-| Модель не загрузилась | 503, readiness, rollback |
-| Хранилище недоступно | TTL, retry, предупреждение |
+| Модель не загрузилась | 503, `/ready`, rollback |
+| token_map не персистится | in-memory в рамках запроса, `TOKEN_MAP_TTL_SECONDS` — задел на будущее |
 | Drift данных | Переоценка, дообучение |
 
 </div>
 </div>
 
 ---
+
+<!-- _class: compact -->
 
 ## 06. КОНТРАКТ
 
@@ -942,12 +952,14 @@ style: |
 
 ```json
 {
-  "document_text": "Иванов Иван, тел. +7 999 111-11-11",
-  "document_id": "doc_1",
-  "anonymize_types": ["name", "phone"],
-  "return_mapping": false
+  "text": "Иванов Иван, тел. +7 999 111-11-11",
+  "mode": "mask"
 }
 ```
+
+- `text` — обязательное, до 50 000 символов
+- `mode` — опционально, по умолчанию `mask`:
+  `mask`, `tag`, `anonymize`
 
 </div>
 <div>
@@ -956,20 +968,31 @@ style: |
 
 ```json
 {
-  "anonymized_text": "[PERSON_1], тел. [PHONE_1]",
+  "pseudonymized_text": "[LAST_NAME_1] [FIRST_NAME_1], тел. [PHONE_1]",
   "entities_found": [
-    {"type": "name", "token": "[PERSON_1]"},
-    {"type": "phone", "token": "[PHONE_1]"}
+    {"type": "LAST_NAME", "text": "Иванов", "start": 0, "end": 6, "confidence": 0.99},
+    {"type": "FIRST_NAME", "text": "Иван", "start": 7, "end": 11, "confidence": 0.99},
+    {"type": "PHONE", "text": "+7 999 111-11-11", "start": 19, "end": 36, "confidence": 0.97}
   ],
-  "model_version": "2026-01-01"
+  "needs_human_review": false,
+  "token_map": null,
+  "model_version": "v1.0.0-rubert-tiny2-ner-v1",
+  "request_id": "3f2c1a9e-..."
 }
 ```
 
 </div>
 </div>
 
-**SLA:** p95 ≤ 500 мс, p99 ≤ 1500 мс, 5xx < 1%
-**Ошибки:** `422 VALIDATION_ERROR`, `503 SERVICE_UNAVAILABLE`
+**Формат токенов по режимам:** 
+
+`mask` → `[TYPE_N]`
+`tag` → `<TYPE_N>`
+`anonymize` → `[[TYPE_N]]` + `token_map`
+
+**SLA:** p95 ≤ 500 мс, p99 ≤ 1500 мс, 5xx < 1% 
+
+**Ошибки:** `422 VALIDATION_ERROR`, `503 SERVICE_UNAVAILABLE`, `500 INTERNAL_ERROR`
 
 ---
 
@@ -1014,7 +1037,7 @@ style: |
 </div>
 </div>
 
-**Вывод:** base даёт прирост качества, но проигрывает по скорости
+**Вывод:** `rubert-base` даёт прирост качества, но проигрывает по скорости; в учебной реализации используется `rubert-tiny2` (CPU-инференс)
 
 ---
 
@@ -1027,9 +1050,9 @@ style: |
 
 | Сущность | F1 |
 |----------|----|
-| EMAIL | **95.8** |
-| HOUSE | **90.4** |
-| MIDDLE_NAME | **89.4** |
+| EMAIL | <span class="f1-high">95.8</span> |
+| HOUSE | <span class="f1-high">90.4</span> |
+| MIDDLE_NAME | <span class="f1-high">89.4</span> |
 | OMS | 87.8 |
 | FIRST_NAME | 87.6 |
 | URL | 87.3 |
@@ -1059,7 +1082,7 @@ style: |
 | MILITARY_ID | 76.0 |
 | DISTRICT | 75.9 |
 | INN | 65.8 |
-| IP_ADDRESS | **33.5** |
+| IP_ADDRESS | <span class="f1-low">33.5</span> |
 
 </div>
 </div>
@@ -1118,7 +1141,7 @@ style: |
 
 - **Unit** — preprocessing, postprocessing, Pydantic
 - **Integration** — `/v1/anonymize` (pytest + httpx), все режимы
-- **Edge cases** — пустой список сущностей; текст 50 000 символов и превышение лимита → 422; опечатки, смешение языков, OCR-ошибки
+- **Edge cases** — пустой список сущностей; текст 50 000 символов и превышение лимита → 422; опечатки, смешение языков, OCR-ошибки; склейка сущностей на границе чанков
 - **UAT** — приёмка бизнес-заказчиком на размеченном наборе
 
 </div>
@@ -1126,7 +1149,7 @@ style: |
 
 **Найденный баг**
 
-Без `document_text` сервис отдавал `500` вместо `422`.
+Без поля `text` сервис отдавал `500` вместо `422`.
 
 **Исправление:** явная проверка обязательных полей в Pydantic + единый конверт ошибок, обновлён `api_contract.md`.
 
@@ -1145,14 +1168,20 @@ style: |
 **Локальный запуск**
 
 ```bash
-uvicorn src.pseudonymizer.main:app --reload
+uvicorn src.pseudonymizer.api.app:app --reload --port 8081
 ```
 
 **Контейнер**
 
 ```bash
-docker build -t pseudonymizer .
-docker run -p 8000:8000 pseudonymizer
+docker build -f docker/Dockerfile -t pseudonymizer .
+docker run --rm -p 8081:8081 pseudonymizer
+```
+
+**Через compose**
+
+```bash
+docker compose up --build
 ```
 
 </div>
@@ -1163,7 +1192,7 @@ docker run -p 8000:8000 pseudonymizer
 - Сборка Docker-образа
 
 **Production-маршрут**
-- Kubernetes, readiness/liveness
+- Kubernetes, readiness/liveness (`/health`, `/ready`)
 - Rollback по checksum артефакта
 - Canary / blue-green
 
@@ -1306,6 +1335,8 @@ NER + regex/правила
 
 ---
 
+<!-- _class: compact -->
+
 ## 14. ИТОГ
 
 ### Ограничения и следующий шаг
@@ -1316,9 +1347,11 @@ NER + regex/правила
 **Ограничения**
 - Оценка на синтетике и открытом бенчмарке. Реальных обезличенных <i>документов</i> в тесте нет, метрики на проде могут быть ниже
 - Дисбаланс классов
-- Сервис принимает только короткий текст
+- Лимит API — 50 000 символов; чанкинг 512 токенов, overlap 64 — возможны артефакты склейки на стыках
+- `token_map` живёт в рамках одного запроса; `TOKEN_MAP_TTL_SECONDS` объявлен, но не используется (задел на следующий шаг 7)
+- Сервис однопользовательский, разделение пользователей не реализовано
 
-**Риски:** на реальных документах модель может пропустить ПДн и документ уйдёт на аутсорс необезличенным; если документ длиннее лимита, сервис его не обработает
+**Риски:** на реальных документах модель может пропустить ПДн и документ уйдёт на аутсорс необезличенным; на границах чанков возможны артефакты склейки сущностей
 </div>
 <div>
 
@@ -1329,6 +1362,7 @@ NER + regex/правила
 4. Подвыборка, проверенная человеком
 5. Активное обучение - дообучаем модель на примерах, где она ошибается, а не на случайных: быстрее чиним слабые типы (`IP_ADDRESS`, `INN`, `SNILS`)
 6. Приём документов с OCR - возможность принимать сканы, PDF и DOCX
+7. Многопользовательские механизмы
 
 </div>
 </div>
